@@ -33,6 +33,8 @@ public static class InstallPolicy
         if (Paths.Overlap(source, sd)) throw new IOException("The extracted pack and SD card must be separate folders.");
         if (!Directory.Exists(sd)) throw new IOException("The SD card is no longer connected.");
         if (!IsPack(source)) throw new InvalidDataException("Incomplete HATS pack: atmosphere/package3, bootloader and switch are required.");
+        if (OperatingSystem.IsWindows() && File.Exists(Paths.Checked(source, "atmosphere/nexus-pack.json")))
+            return NexusPackPlan.Plan(source, sd, preserve);
         var protectedPaths = new HashSet<string>(Catalog.Current.Defaults.Concat(NexusProtection.MandatoryPaths).Select(Paths.Key));
         foreach (var path in preserve ?? []) { Paths.ValidateRelative(path); protectedPaths.Add(Paths.Key(path)); }
         // Include dynamic repair/recovery roots in the replacement plan so a

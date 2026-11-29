@@ -19,6 +19,9 @@ var tests = new List<(string Name, Action Body)>();
 void Test(string name, Action body) => tests.Add((name, body));
 PathRegressionTests.Register(Test, args);
 NexusTests.Register(Test);
+Test("Full Nexus pack upgrade and protected USB map", () => NexusPackUpgradeTests.Run());
+foreach (var zip in args.Where(p => p.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)))
+    if (args.Contains("--nexus-pack")) Test("Complete Nexus upgrade: " + Path.GetFileName(zip), () => NexusPackUpgradeTests.Run(zip));
 DeviceNameTests.Register(Test, args);
 FormatElevationTests.Register(Test);
 AppUpdateTests.Register(Test, args);

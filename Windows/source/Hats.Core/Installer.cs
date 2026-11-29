@@ -38,6 +38,12 @@ public static class VerifiedFiles
         Directory.CreateDirectory(target);
         foreach (var item in Paths.Children(source)) CopyTree(sourceRoot, item, targetRoot, Path.Combine(target, Path.GetFileName(item)));
     }
+    public static void RemoveFile(string root, string relative)
+    {
+        var path = Paths.Checked(root, relative);
+        if (Directory.Exists(path)) throw new IOException($"Expected an installed file, found a directory: {relative}");
+        if (File.Exists(path)) { ClearAttributes(path); File.Delete(path); }
+    }
     public static void Remove(string root, string relative)
     {
         var path = Paths.Checked(root, relative);
@@ -94,7 +100,14 @@ public sealed class Installer
         var changed = new List<string>();
         try
         {
-            foreach (var relative in plan.Replace) { validateTarget?.Invoke(); changed.Add(relative); VerifiedFiles.Remove(sd, relative); }
+            var incoming = plan.Copy.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var relative in plan.Replace)
+            {
+                validateTarget?.Invoke();
+                changed.Add(relative);
+                // VerifiedFiles.Copy atomically replaces a file after checking its temporary copy.
+                if (!incoming.Contains(relative)) VerifiedFiles.Remove(sd, relative);
+            }
             foreach (var relative in plan.Directories) { validateTarget?.Invoke(); Directory.CreateDirectory(Paths.Checked(sd, relative)); }
             for (int i = 0; i < plan.Copy.Length; i++)
             {
@@ -102,7 +115,7 @@ public sealed class Installer
                 progress?.Invoke(new("Installing", 35 + (i + 1) * 60d / Math.Max(1, plan.Copy.Length), false));
             }
             var savedIni = Paths.Checked(backup, "bootloader/ini");
-            if (Directory.Exists(savedIni)) { validateTarget?.Invoke(); log?.Invoke("Restoring your bootloader settings."); VerifiedFiles.CopyTree(backup, savedIni, sd, Paths.Checked(sd, "bootloader/ini")); }
+            if (!File.Exists(Paths.Checked(source, "atmosphere/nexus-pack.json")) && Directory.Exists(savedIni)) { validateTarget?.Invoke(); log?.Invoke("Restoring your bootloader settings."); VerifiedFiles.CopyTree(backup, savedIni, sd, Paths.Checked(sd, "bootloader/ini")); }
             File.WriteAllText(Path.Combine(backup, "INSTALL-COMPLETE.txt"), "HATS installation completed at " + DateTime.UtcNow.ToString("O"));
         }
         catch (Exception failure)
@@ -110,10 +123,12 @@ public sealed class Installer
             progress?.Invoke(new("Restoring backup", 0, false)); log?.Invoke("Update failed. Restoring files from the verified backup…");
             try
             {
-                foreach (var relative in newFiles) { validateTarget?.Invoke(); VerifiedFiles.Remove(sd, relative); }
+                foreach (var relative in newFiles) { validateTarget?.Invoke(); VerifiedFiles.RemoveFile(sd, relative); }
                 foreach (var relative in changed)
                 {
-                    validateTarget?.Invoke(); VerifiedFiles.Remove(sd, relative);
+                    validateTarget?.Invoke();
+                    if (Directory.Exists(Paths.Checked(backup, relative))) VerifiedFiles.Remove(sd, relative);
+                    else VerifiedFiles.RemoveFile(sd, relative);
                     VerifiedFiles.CopyTree(backup, Paths.Checked(backup, relative), sd, Paths.Checked(sd, relative));
                 }
                 foreach (var relative in newDirs.OrderByDescending(p => p.Count(c => c == '/')))
