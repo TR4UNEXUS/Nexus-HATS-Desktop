@@ -7,6 +7,22 @@ public static class NexusTests
 {
     public static void Register(Action<string, Action> test)
     {
+        test("Themed upgrades apply pack Launch icons and retain extra boot profiles", () => {
+            var root = Scratch(); var source = Path.Combine(root, "pack"); var sd = Path.Combine(root, "sd");
+            Directory.CreateDirectory(Path.Combine(source, "switch")); Directory.CreateDirectory(sd);
+            Write(source, "atmosphere/package3", "new firmware");
+            const string config = "[CFW (emuMMC)]\npkg3=atmosphere/package3\nemummcforce=1\nicon=bootloader/res/icon_payload_emu.bmp\n[CFW (sysMMC)]\npkg3=atmosphere/package3\nemummc_force_disable=1\nicon=bootloader/res/atmosphere.bmp\n[Stock (sysMMC)]\nstock=1\nicon=bootloader/res/icon_switch.bmp\n";
+            Write(source, "bootloader/hekate_ipl.ini", config);
+            Write(sd, "bootloader/hekate_ipl.ini", config.Replace("icon_payload_emu.bmp", "icon_payload.bmp").Replace("atmosphere.bmp", "icon_payload.bmp"));
+            Write(sd, "bootloader/ini/user-profile.ini", "[Other payload]\npayload=bootloader/payloads/custom.bin\nicon=custom.bmp\n");
+            Write(sd, "atmosphere/usb_content/title_map.bin", "user map");
+            foreach (var name in new[] { "icon_payload_emu.bmp", "atmosphere.bmp", "icon_switch.bmp" }) Write(source, "bootloader/res/" + name, "new " + name);
+            new Installer().Install(source, sd, Path.Combine(root, "backup"), []);
+            Require(File.ReadAllText(Path.Combine(sd, "bootloader/hekate_ipl.ini")) == config);
+            Require(File.ReadAllText(Path.Combine(sd, "bootloader/ini/user-profile.ini")) == "[Other payload]\npayload=bootloader/payloads/custom.bin\nicon=custom.bmp\n");
+            Require(File.ReadAllText(Path.Combine(sd, "atmosphere/usb_content/title_map.bin")) == "user map");
+            foreach (var name in new[] { "icon_payload_emu.bmp", "atmosphere.bmp", "icon_switch.bmp" }) Require(File.ReadAllText(Path.Combine(sd, "bootloader/res/" + name)) == "new " + name);
+        });
         test("Nexus uses the shared list when its optional GitHub file is absent", () => {
             using var service = new ExclusionService(new Missing());
             var snapshot = service.LatestAsync().GetAwaiter().GetResult();

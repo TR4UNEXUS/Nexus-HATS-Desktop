@@ -7,6 +7,14 @@ The compact layout is retained: choose an SD card, choose a pack, then use
 the original branding. Options, Info and the always-open activity log stay in the
 same places.
 
+## HATS Desktop 1.0.3
+
+- All five NX5 editions now update their bundled services, including RoomCircuit and the network reader. CardsNX updates with its matching pack.
+- The installer checks for missing boot files before it changes the card. It backs up recognised old pack files that are no longer needed.
+- USB game links, excluded games and ports, emuMMC and saved fan settings stay in place.
+
+Use the standalone EXE on Windows or the universal DMG on Intel and Apple Silicon Macs. Back up your microSD before updating.
+
 ## Downloads and updates
 
 - **Windows:** `Nexus-HATS-Desktop.x64.exe` is a standalone 64-bit app. No separate .NET installation is needed.
