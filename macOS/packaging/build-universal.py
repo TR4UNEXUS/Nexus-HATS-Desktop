@@ -16,6 +16,20 @@ def run(*args):
     print("+", " ".join(map(str, args)), flush=True)
     subprocess.run(list(map(str, args)), check=True)
 
+def sign_runtime(dylib):
+    # Only sign the copies in the DMG staging directory. A vendor signature
+    # with mismatched embedded timestamps can prevent codesign --force
+    # from replacing it, even on a fresh Mac. Retry just that case.
+    command = ["/usr/bin/codesign", "--force", "--sign", "-", dylib]
+    signed = subprocess.run(command, stderr=subprocess.PIPE, text=True)
+    if signed.returncode:
+        print(signed.stderr, flush=True)
+        if "timestamps differ by" not in signed.stderr:
+            signed.check_returncode()
+        run("/usr/bin/codesign", "--remove-signature", dylib)
+        run(*command)
+    run("/usr/bin/codesign", "--verify", "--strict", dylib)
+
 def build(inputs, output):
     if os.uname().sysname != "Darwin":
         raise RuntimeError("A Mac is required for lipo, code signing and hdiutil.")
@@ -79,7 +93,7 @@ def build(inputs, output):
         }, file)
     # Ad-hoc signing ensures valid Apple Silicon code signatures. It is not Developer ID signing or notarization.
     for dylib in sorted(frameworks.rglob("*.dylib")):
-        run("/usr/bin/codesign", "--force", "--sign", "-", dylib)
+        sign_runtime(dylib)
     run("/usr/bin/codesign", "--force", "--sign", "-", "--entitlements", ROOT / "packaging/entitlements.plist", app)
     run("/usr/bin/codesign", "--verify", "--deep", "--strict", "--verbose=2", app)
     (stage / "Applications").symlink_to("/Applications")

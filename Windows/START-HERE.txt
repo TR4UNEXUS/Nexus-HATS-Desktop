@@ -1,4 +1,4 @@
-Nexus HATS Desktop 1.0.1 - Windows
+Nexus HATS Desktop 1.0.3 - Windows
 
 Run Nexus-HATS-Desktop.x64.exe. Choose the SD card and a pack, then Install HATS.
 The app creates a verified backup before changing the card.

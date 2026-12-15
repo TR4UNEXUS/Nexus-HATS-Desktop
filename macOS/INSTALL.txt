@@ -1,4 +1,4 @@
-NEXUS HATS DESKTOP — macOS 1.0.1
+NEXUS HATS DESKTOP — macOS 1.0.3
 
 One app for Apple Silicon (M-series) and Intel Macs running macOS 14 or later.
 The .NET runtime is included. Python and .NET do not need to be installed.
